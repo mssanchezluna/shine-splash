@@ -93,9 +93,10 @@ raiz.addEventListener('pointerup', function(e) { if (e.pointerType === 'touch') 
 var W, H, dpr, glifos, carga = null, visto = null, nVistos = 0;
 var completo = false, entrando = false, cuadro = null;
 
+var cuandoCompleto = 0;
 function completar() {
   if (completo) return;
-  completo = true;
+  completo = true; cuandoCompleto = Date.now();
   raiz.classList.add('sh-completo');
 }
 function entrar() {
@@ -111,7 +112,15 @@ function entrar() {
     cuadro = null;
   }, quieto ? 50 : 800);
 }
-raiz.addEventListener('click', entrar);
+// un toque firme o un clic termina de teñir las letras; después, otro toque o el botón llevan al sitio.
+// Un arrastre del dedo (para mover la luz) no cuenta como toque.
+var toque = null;
+raiz.addEventListener('pointerdown', function(e) { toque = { x: e.clientX, y: e.clientY, t: Date.now(), tipo: e.pointerType }; });
+raiz.addEventListener('click', function(e) {
+  var firme = !toque || toque.tipo === 'mouse' || (Math.hypot(e.clientX - toque.x, e.clientY - toque.y) < 14 && Date.now() - toque.t < 600);
+  if (!completo) { if (firme) completar(); return; }
+  if (Date.now() - cuandoCompleto > 700 || e.target.closest('.sh-entrar')) entrar();
+});
 function teclas(e) {
   if (e.key !== 'Enter' && e.key !== ' ') return;
   e.preventDefault();
@@ -259,6 +268,7 @@ Promise.race([fuente, espera]).catch(function() {}).then(function() {
   var t = null;
   window.addEventListener('resize', function() { clearTimeout(t); t = setTimeout(function() { medir(); cuadro = armar(); }, 150); });
   requestAnimationFrame(bucle);
+  setTimeout(completar, 10000);   // a los 10 segundos el mensaje se completa solo y aparece el botón
 });
 }
 if (document.body) iniciar(); else document.addEventListener('DOMContentLoaded', iniciar);
